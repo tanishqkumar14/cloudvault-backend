@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cloud Vault</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            margin: 0;
+        }
+
+        .header {
+            padding: 15px;
+            background: #1e293b;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        .upload-box {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .files {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 5px 10px;
+            background: #22c55e;
+            border: none;
+            color: white;
+            cursor: pointer;
+        }
+
+        .delete {
+            background: #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">☁️ Cloud Vault</div>
+
+<div class="container">
+
+    <div class="upload-box">
+        <form id="uploadForm">
+            <input type="file" name="file" required />
+            <button type="submit">Upload</button>
+        </form>
+    </div>
+
+    <div class="files" id="fileList"></div>
+
+</div>
+
+<script>
+async function loadFiles() {
+    const res = await fetch("http://localhost:5000/files");
+    const data = await res.json();
+
+    const list = document.getElementById("fileList");
+    list.innerHTML = "";
+
+    data.forEach(file => {
+        const div = document.createElement("div");
+        div.className = "card";
+
+        div.innerHTML = `
+            <p>${file.name}</p>
+            <a href="${file.url}" target="_blank">Open</a><br>
+            <button onclick="deleteFile('${file.url}')" class="delete">Delete</button>
+        `;
+
+        list.appendChild(div);
+    });
+}
+
+async function deleteFile(url) {
+    await fetch("http://localhost:5000/delete", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })
+    });
+
+    loadFiles();
+}
+
+document.getElementById("uploadForm").onsubmit = async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+
+    await fetch("http://localhost:5000/upload", {
+        method: "POST",
+        body: formData
+    });
+
+    loadFiles();
+};
+
+loadFiles();
+</script>
+
+</body>
+</html>
